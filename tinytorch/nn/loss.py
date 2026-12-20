@@ -1,6 +1,24 @@
 from .module import Module
 import numpy as np
-class SoftmaxCrossEntropy(Module):
+
+class Loss(Module):
+    """Base class. Subclasses implement forward(Z, Y) and _dZ()."""
+
+    def __init__(self, model=None):
+        super().__init__()
+        self.model = model
+
+    def _dZ(self):
+        raise NotImplementedError
+
+    def backward(self):
+        dZ = self._dZ()
+        if self.model is None:
+            return dZ                 
+        self.model.backward(dZ) 
+        
+    
+class SoftmaxCrossEntropy(Loss):
     """Mean cross-entropy of softmax(Z) against integer labels. Z: logits (C, N)    Y: integer class labels (N,)"""
     def __init__(self):
         super().__init__()
@@ -16,7 +34,7 @@ class SoftmaxCrossEntropy(Module):
         self.labels = Y 
         return -np.mean(log_probs[Y,np.arange(Z.shape[1])])
     
-    def backward(self):
+    def _dZ(self):
         dZ = self.probs.copy()
         dZ[self.labels, np.arange(dZ.shape[1])] -= 1
         return dZ / dZ.shape[1] 
@@ -26,7 +44,7 @@ class SoftmaxCrossEntropy(Module):
         return Z.argmax(axis=0)
     
     
-class MSELoss(Module):
+class MSELoss(Loss):
     """Mean squared error. Z, Y: (D, N), same shape, real-valued."""
 
     def __init__(self):
@@ -37,11 +55,11 @@ class MSELoss(Module):
         self.diff = Z - Y
         return np.mean(self.diff ** 2)
 
-    def backward(self):
+    def _dZ(self):
         return 2.0 * self.diff / self.diff.size          
 
 
-class BinaryCrossEntropy(Module):
+class BinaryCrossEntropy(Loss):
     """Sigmoid + binary cross-entropy, fused. Z: logits (D, N), Y: 0/1 floats, same shape."""
 
     def __init__(self):
@@ -55,7 +73,7 @@ class BinaryCrossEntropy(Module):
         self.Y = Y
         return loss.mean()
 
-    def backward(self):
+    def _dZ(self):
         return (self.P - self.Y) / self.P.size
 
     @staticmethod
