@@ -35,18 +35,29 @@ class Module:
     def __call__(self, *input):
         return self.forward(*input)
     
-    def train(self):
-        self.training = True
-        return self
-
-    def eval(self):
-        self.training = False
-        return self
-    
     def __setattr__(self, name, value):
         if isinstance(value, Parameter):
             self._parameters[name] = value
         elif isinstance(value, Module):
             self._modules[name] = value
-        else:
-            object.__setattr__(self, name, value)
+        object.__setattr__(self, name, value)
+        
+    def zero_grad(self):
+        for p in self.parameters():
+            p.grad[...] = 0
+
+    def state_dict(self):
+        return {k: p.data.copy() for k, p in self.named_parameters()}
+    
+    def load_state_dict(self, state):
+        for k, p in self.named_parameters():
+            p.data[...] = state[k]
+            
+    def train(self, mode=True):
+        self.training = mode
+        for m in self._modules.values():
+            m.train(mode)
+        return self
+    
+    def eval(self):
+        return self.train(False)

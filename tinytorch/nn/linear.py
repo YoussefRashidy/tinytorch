@@ -18,3 +18,4 @@ class Linear(Module):
     def backward(self, dZ): 
         self.W.grad += dZ @ self.X.T 
         self.b.grad += np.sum(dZ, axis=1,keepdims=True)
+        return self.W.data.T @ dZ

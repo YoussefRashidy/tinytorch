@@ -20,8 +20,8 @@ class Loss(Module):
     
 class SoftmaxCrossEntropy(Loss):
     """Mean cross-entropy of softmax(Z) against integer labels. Z: logits (C, N)    Y: integer class labels (N,)"""
-    def __init__(self):
-        super().__init__()
+    def __init__(self, model = None):
+        super().__init__(model)
         self.probs = None
         self.labels = None
         
@@ -47,8 +47,8 @@ class SoftmaxCrossEntropy(Loss):
 class MSELoss(Loss):
     """Mean squared error. Z, Y: (D, N), same shape, real-valued."""
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self,model = None):
+        super().__init__(model)
         self.diff = None
 
     def forward(self, Z, Y):
@@ -62,8 +62,8 @@ class MSELoss(Loss):
 class BinaryCrossEntropy(Loss):
     """Sigmoid + binary cross-entropy, fused. Z: logits (D, N), Y: 0/1 floats, same shape."""
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self,model = None ):
+        super().__init__(model)
         self.P = None
         self.Y = None
 
